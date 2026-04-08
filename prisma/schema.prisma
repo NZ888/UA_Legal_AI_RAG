@@ -1,0 +1,271 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DocType {
+  constitution
+  code
+  law
+  court_decision
+  regulation
+  treaty
+  legal_article
+}
+
+enum Jurisdiction {
+  UA
+  PL
+  EU
+}
+
+enum Language {
+  uk
+  pl
+  en
+}
+
+model Document {
+  id BigInt @id @default(autoincrement())
+
+  regNumber   String  @unique
+  title       String
+  description String?
+
+  sourceUrl      String
+  documentHash   String
+  normalizedText String
+
+  jurisdiction Jurisdiction
+  language     Language
+
+  sourceDokid      Int? @unique
+  officialStatusId Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  officialStatus RefStatus? @relation(fields: [officialStatusId], references: [id])
+
+  DocumentVersion DocumentVersion[]
+  events          DocumentEvent[]
+
+  sourceOrgId Int?
+  minOrgId    Int?
+
+  outgoingRelations DocumentRelation[]  @relation("OutgoingDocumentRelations")
+  incomingRelations DocumentRelation[]  @relation("IncomingDocumentRelations")
+  types             DocumentTypeLink[]
+  topics            DocumentTopicLink[]
+  primaryTypeId     Int?
+  sourceOrg         RefPublisher?       @relation("DocumentSourceOrg", fields: [sourceOrgId], references: [id])
+  minOrg            RefPublisher?       @relation("DocumentMinOrg", fields: [minOrgId], references: [id])
+  Chunk             Chunk[]
+}
+
+model DocumentVersion {
+  id BigInt @id @default(autoincrement())
+
+  documentId BigInt
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  versionNumber Int
+  isCurrent     Boolean @default(false)
+
+  sourceUrl          String
+  sourceVersionLabel String?
+
+  documentHash   String
+  normalizedText String
+
+  publishedAt   DateTime?
+  effectiveFrom DateTime?
+  effectiveTo   DateTime?
+
+  parserVersion        String?
+  normalizationVersion String?
+
+  ingestedAt DateTime @default(now())
+
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  officialStatus   RefStatus? @relation(fields: [officialStatusId], references: [id], onDelete: Cascade)
+  officialStatusId Int?
+  Chunk            Chunk[]
+
+  @@unique([documentId, versionNumber])
+  @@index([documentId, isCurrent])
+  @@index([documentId, documentHash])
+}
+
+model RefDocumentType {
+  id            Int                @id
+  name          String
+  documentLinks DocumentTypeLink[]
+}
+
+model DocumentTypeLink {
+  documentId BigInt
+  typeId     Int
+
+  document Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  type     RefDocumentType @relation(fields: [typeId], references: [id], onDelete: Restrict)
+
+  @@id([documentId, typeId])
+  @@index([typeId])
+}
+
+model RefPublisher {
+  id Int @id
+
+  shortName String?
+  fullName  String?
+
+  formedAt         DateTime?
+  liquidatedAt     DateTime?
+  relatedRegNumber String?
+  website          String?
+
+  rawData Json?
+
+  sourceDocuments Document[] @relation("DocumentSourceOrg")
+  minDocuments    Document[] @relation("DocumentMinOrg")
+}
+
+model RefStatus {
+  id   Int    @id
+  name String
+
+  documents Document[]
+  versions  DocumentVersion[]
+
+  directEventTypes  RefEventType[] @relation("EventDirectStatus")
+  reverseEventTypes RefEventType[] @relation("EventReverseStatus")
+}
+
+model RefRelationType {
+  id          Int    @id
+  nameDirect  String
+  nameReverse String
+
+  eventTypes RefEventType[]
+  relations  DocumentRelation[]
+}
+
+model RefEventType {
+  id              Int    @id
+  name            String
+  relationTypeId  Int?
+  directStatusId  Int?
+  reverseStatusId Int?
+
+  relationType  RefRelationType? @relation(fields: [relationTypeId], references: [id], onDelete: Restrict)
+  directStatus  RefStatus?       @relation("EventDirectStatus", fields: [directStatusId], references: [id], onDelete: Restrict)
+  reverseStatus RefStatus?       @relation("EventReverseStatus", fields: [reverseStatusId], references: [id], onDelete: Restrict)
+
+  events DocumentEvent[]
+}
+
+model DocumentEvent {
+  id BigInt @id @default(autoincrement())
+
+  documentId      BigInt
+  eventTypeId     Int
+  eventDate       DateTime
+  basisRegNumbers String[] @default([])
+
+  document  Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  eventType RefEventType @relation(fields: [eventTypeId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@index([documentId, eventDate])
+  @@index([eventTypeId])
+}
+
+model DocumentRelation {
+  id BigInt @id @default(autoincrement())
+
+  fromDocumentId BigInt
+  toDocumentId   BigInt
+  relationTypeId Int
+
+  fromDocument Document        @relation("OutgoingDocumentRelations", fields: [fromDocumentId], references: [id], onDelete: Cascade)
+  toDocument   Document        @relation("IncomingDocumentRelations", fields: [toDocumentId], references: [id], onDelete: Cascade)
+  relationType RefRelationType @relation(fields: [relationTypeId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@index([fromDocumentId])
+  @@index([toDocumentId])
+  @@index([relationTypeId])
+}
+
+model RefDocumentTopic {
+  id                Int                 @id
+  name              String
+  DocumentTopicLink DocumentTopicLink[]
+}
+
+model DocumentTopicLink {
+  documentId BigInt
+  topicId    Int
+
+  document Document         @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  topic    RefDocumentTopic @relation(fields: [topicId], references: [id], onDelete: Restrict)
+
+  @@id([documentId, topicId])
+  @@index([topicId])
+}
+
+enum ChunkType {
+  SECTION
+  CHAPTER
+  ARTICLE
+  PARAGRAPH
+  POINT
+}
+
+model Chunk {
+  id         String   @id @default(uuid(7))
+  documentId BigInt
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  versionId BigInt?
+  version   DocumentVersion? @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  content         String
+  contentHash     String
+  articleNumber   String?
+  paragraphNumber String?
+  pointNumber     String?
+  embedding       Unsupported("vector(1536)")
+
+  orderIndex Int
+  type       ChunkType
+
+  parentChunkId String?
+  parent        Chunk?  @relation("ChunkHierarchy", fields: [parentChunkId], references: [id])
+  children      Chunk[] @relation("ChunkHierarchy")
+  path          String?
+
+  tokensCount     Int
+  chunkingVersion String
+  createdAt       DateTime @default(now())
+
+  @@index([documentId])
+  @@index([versionId])
+  @@index([type])
+  @@index([documentId, orderIndex])
+}
