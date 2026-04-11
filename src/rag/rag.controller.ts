@@ -19,6 +19,7 @@ export class RagController {
           console.log(item);
         }
       })
+      console.log(chunks.sections)
       // chunks.forEach((chunk)=>{
       //   if(chunk.paragraphNumber !== null || chunk.type === "PARAGRAPH"){
       //     console.log(chunk);

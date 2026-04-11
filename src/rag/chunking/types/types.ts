@@ -8,7 +8,7 @@ export interface Header{
 export interface SectionChunk{
   sectionNumber: number,
   sectionInRomanNumerals: string,
-  title: string,
+  title?: string,
   chapters?: ChapterChunk[]
   articles?: ArticleChunk[]
   path?:string,
@@ -18,9 +18,9 @@ export interface SectionChunk{
 }
 
 export interface ChapterChunk{
-  chapterNumber: number,
+  chapterNumber: string,
   chapterInRomanNumerals: string,
-  title: string,
+  title?: string,
   articles?: ArticleChunk[]
   path?:string,
   type: ChunkType,
@@ -51,6 +51,8 @@ export interface ParagraphChunk {
 }
 
 export interface ChunkResult{
+  chapters?: ChapterChunk[]
+  sections?: SectionChunk[],
   articles: ArticleChunk[],
   paragraphs: ParagraphChunk[]
 }
