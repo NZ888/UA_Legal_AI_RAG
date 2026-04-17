@@ -1,3 +1,7 @@
+//TODO: add chapters chunks in articleChunk object,  write logic for points and structure them
+/*TESTED AND VERIFY DOCUMENTS(name - regEx):
+ КОНСТИТУЦІЯ УКРАЇНИ - 254к/96-ВР
+ */
 import { Injectable } from "@nestjs/common";
 import crypto from "crypto";
 import romans from "romans";
@@ -46,7 +50,6 @@ export class ChunkingService {
     rawSections.forEach((rawSection, sectionOrderIndex) => {
       const sectionInRomanNumerals = rawSection.number;
       const sectionNumber = romans.deromanize(sectionInRomanNumerals);
-
       const sectionChunk: SectionChunk = {
         sectionNumber,
         sectionInRomanNumerals,
@@ -54,10 +57,8 @@ export class ChunkingService {
         type: "SECTION",
         sectionText: rawSection.content,
         sectionOrderIndex,
+        articles: []
       };
-
-      sections.push(sectionChunk);
-
       const chapterHeaders = this.collectHeaders(rawSection.content, chapterRegEx);
       if(chapterHeaders.length > 0) {
         const nestedResult = this.chunkDocumentWithChapters(rawSection.content, chapterHeaders, sectionChunk.path)
@@ -73,6 +74,8 @@ export class ChunkingService {
         sectionChunk.path
       );
 
+      sectionChunk.articles.push(...nestedResult.articles);
+      sections.push(sectionChunk);
       articles.push(...nestedResult.articles);
       paragraphs.push(...nestedResult.paragraphs);
     });

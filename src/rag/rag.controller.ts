@@ -16,17 +16,12 @@ export class RagController {
       const chunks: ChunkResult = this.chunking.chunk(text);
       chunks.articles.forEach((item) => {
         if (item.textLength > 500){
-          console.log(item);
+          // console.log(item);
         }
       })
-      console.log(chunks.sections)
-      // chunks.forEach((chunk)=>{
-      //   if(chunk.paragraphNumber !== null || chunk.type === "PARAGRAPH"){
-      //     console.log(chunk);
-      //   }
-      // })
-      
-      // console.log(chunks)
+      if(chunks.sections){
+        console.log(chunks.sections[0].articles)
+      }
     }
 
   }

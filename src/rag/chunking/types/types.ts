@@ -10,7 +10,7 @@ export interface SectionChunk{
   sectionInRomanNumerals: string,
   title?: string,
   chapters?: ChapterChunk[]
-  articles?: ArticleChunk[]
+  articles: ArticleChunk[]
   path?:string,
   type: ChunkType,
   sectionText: string,
