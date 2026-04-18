@@ -20,7 +20,11 @@ export class RagController {
         }
       })
       if(chunks.sections){
-        console.log(chunks.sections[0].articles)
+        chunks.sections.forEach((section)=>{
+          if(section.chapters !== undefined){
+            console.log(section.chapters);
+          }
+        })
       }
     }
 

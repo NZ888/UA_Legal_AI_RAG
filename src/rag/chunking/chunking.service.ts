@@ -1,4 +1,4 @@
-//TODO: add chapters chunks in articleChunk object,  write logic for points and structure them
+//TODO: write logic for points and structure them
 /*TESTED AND VERIFY DOCUMENTS(name - regEx):
  КОНСТИТУЦІЯ УКРАЇНИ - 254к/96-ВР
  */
@@ -57,12 +57,14 @@ export class ChunkingService {
         type: "SECTION",
         sectionText: rawSection.content,
         sectionOrderIndex,
-        articles: []
+        chapters: [],
+        articles: [],
       };
       const chapterHeaders = this.collectHeaders(rawSection.content, chapterRegEx);
       if(chapterHeaders.length > 0) {
         const nestedResult = this.chunkDocumentWithChapters(rawSection.content, chapterHeaders, sectionChunk.path)
         if(nestedResult.chapters !== undefined) {
+          sectionChunk.chapters?.push(...nestedResult.chapters);
           chapters.push(...nestedResult.chapters)
           articles.push(...nestedResult.articles);
           paragraphs.push(...nestedResult.paragraphs);
@@ -112,7 +114,6 @@ export class ChunkingService {
           chapterOrderIndex
       }
       chapters.push(chapterChunk)
-
       const nestedResult = this.chunkArticlesBlock(rawChapter.content, chapterChunk.path);
 
       articles.push(...nestedResult.articles);
