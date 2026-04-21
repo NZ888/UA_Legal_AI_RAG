@@ -233,7 +233,7 @@ enum ChunkType {
   SECTION
   CHAPTER
   ARTICLE
-  PARAGRAPH
+  ARTICLE_PART
   POINT
 }
 

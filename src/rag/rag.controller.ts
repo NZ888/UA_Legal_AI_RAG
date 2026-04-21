@@ -14,20 +14,19 @@ export class RagController {
     if(document) {
       const text = document.document.normalizedText;
       const chunks: ChunkResult = this.chunking.chunk(text);
-      chunks.articles.forEach((item) => {
-        if (item.textLength > 500){
-          // console.log(item);
-        }
-      })
-      if(chunks.sections){
-        chunks.sections.forEach((section)=>{
-          if(section.chapters !== undefined){
-            console.log(section.chapters);
-          }
-        })
-      }
+      // chunks.articleParts.forEach((chunk)=>{
+      //   if(chunk.points){
+      //     console.log(chunk.points)
+      //   }
+      // })
+      chunks.articles.forEach((article) => {
+        console.log("ARTICLE:", article.articleNumber);
+        console.log("article level points:", article.points);
+
+        article.subchunks?.forEach((part) => {
+          console.log("part:", part.articlePartNumber, "nested points:", part.points);
+        });
+      });
     }
-
   }
-
 }
