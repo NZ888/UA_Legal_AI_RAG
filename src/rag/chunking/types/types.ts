@@ -32,6 +32,7 @@ export interface ChapterChunk {
 export interface ArticleChunk {
   articleNumber: string;
   text: string;
+  embeddingText: string;
   path?: string;
   subchunks?: ArticlePartChunk[];
   points?: PointChunk[];
@@ -52,6 +53,7 @@ export interface ArticlePartChunk {
   startOffset: number;
   endOffset: number;
   points?: PointChunk[];
+  embeddingText: string;
 
 }
 
@@ -65,6 +67,8 @@ export interface PointChunk {
   textLength: number;
   startOffset: number;
   endOffset: number;
+  embeddingText: string;
+
 }
 
 export interface ChunkResult {
@@ -75,15 +79,26 @@ export interface ChunkResult {
 }
 
 export interface PreparedChunk {
+  tempKey: string;
+  parentTempKey?: string | null;
+
   content: string;
+  embeddingContent: string
   contentHash: string;
-  textLength?: number;
+  textLength: number;
+
+  type: ChunkType;
+  orderIndex: number;
+
   articleNumber?: string | null;
   articlePartNumber?: string | null;
   pointNumber?: string | null;
-  orderIndex: number;
-  type: ChunkType;
-  parentTempKey?: string | null;
-  tempKey: string;
+
   path?: string | null;
+
+  startOffset?: number | null;
+  endOffset?: number | null;
+
+  shouldEmbed: boolean;
+  chunkerVersion: string
 }

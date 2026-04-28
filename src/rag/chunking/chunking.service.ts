@@ -1,6 +1,8 @@
 //TODO: debug points logic
 /*TESTED AND VERIFY DOCUMENTS(name - regEx):
  КОНСТИТУЦІЯ УКРАЇНИ - 254к/96-ВР
+ СІМЕЙНИЙ  КОДЕКС  УКРАЇНИ - 2947-14
+ Кодекс законів про працю України - 322-08
  */
 import { Injectable } from "@nestjs/common";
 import crypto from "crypto";
@@ -22,11 +24,13 @@ import {
   pointRegEx,
   sectionRegEx,
 } from "./regEx/regExConstants";
-import { ChunkType } from '../../../generated/prisma/enums';
 
 @Injectable()
 export class ChunkingService {
-  chunk(text: string): ChunkResult {
+  private title: string;
+  chunk(text: string, documentTitle: string): ChunkResult {
+    this.title = documentTitle;
+    console.log(this.title)
     // D - Document(Документ); S - Section(Розділ); C - Chapter(Глава); A - Article(Стаття); AP - Article Part(Частина статті / пункт)
     //if document hierarchy: D > S > C > A > AP
     const sectionHeaders: Header[] = this.collectHeaders(text, sectionRegEx);
@@ -58,7 +62,7 @@ export class ChunkingService {
       const sectionChunk: SectionChunk = {
         sectionNumber,
         sectionInRomanNumerals,
-        path: `Розділ ${sectionInRomanNumerals}`,
+        path: `${this.title} > Розділ ${sectionInRomanNumerals}`,
         type: "SECTION",
         sectionText: rawSection.content,
         sectionOrderIndex,
@@ -108,17 +112,19 @@ export class ChunkingService {
     const chapters: ChapterChunk[] = [];
     const articles: ArticleChunk[] = [];
     const articleParts: ArticlePartChunk[] = [];
-
-    rawChapter.forEach((rawChapter, chapterOrderIndex) => {
+    let chapterOrderIndex = 0
+    rawChapter.forEach((rawChapter) => {
       const chapterNumber = rawChapter.number;
       let chapterInRomanNumerals;
-
+      chapterOrderIndex++
       try {
         chapterInRomanNumerals = romans.deromanize(rawChapter.number);
       } catch (error) {
         chapterInRomanNumerals = null;
       }
-
+      if(parentPath === ""){
+        parentPath = this.title
+      }
       const chapterChunk: ChapterChunk = {
         chapterNumber,
         chapterInRomanNumerals,
@@ -155,16 +161,17 @@ export class ChunkingService {
       const articleNumber = rawArticle.number;
       const articlePath = parentPath
         ? `${parentPath} > Стаття ${articleNumber}`
-        : `Стаття ${articleNumber}`;
+        : ` Стаття ${articleNumber}`;
 
       const articleChunk: ArticleChunk = {
         articleNumber,
         text: rawArticle.content,
+        embeddingText: rawArticle.embeddingContent,
         path: articlePath,
         type: "ARTICLE",
         contentHash: crypto
           .createHash("sha256")
-          .update(rawArticle.content, "utf-8")
+          .update(rawArticle.embeddingContent, "utf-8")
           .digest("hex"),
         textLength: rawArticle.content.length,
         orderIndex: articleOrderIndex,
@@ -178,14 +185,13 @@ export class ChunkingService {
         articlePartHeaders,
         articlePartRegEx
       );
-      //FIXME: fix this
       if (articlePartHeaders.length > 0) {
         rawArticleParts.forEach((rawArticlePart, articlePartOrderIndex) => {
-          if (rawArticlePart.title === ".") {
             const articlePart: ArticlePartChunk = {
               articleNumber,
               articlePartNumber: rawArticlePart.number,
               text: rawArticlePart.content,
+              embeddingText: rawArticlePart.embeddingContent,
               path: `${articlePath} > Частина ${rawArticlePart.number}`,
               type: "ARTICLE_PART",
               textLength: rawArticlePart.content.length,
@@ -197,7 +203,7 @@ export class ChunkingService {
 
             const pointHeaders = this.collectHeaders(articlePart.text, pointRegEx);
             const rawPoints = this.splitByHeaders(articlePart.text, pointHeaders, pointRegEx);
-
+            if(pointHeaders.length > 0){
             rawPoints.forEach((rawPoint, i) => {
               articlePart.points?.push({
                 articleNumber,
@@ -205,6 +211,7 @@ export class ChunkingService {
                 pointNumber: rawPoint.number,
                 path: `${articlePart.path} > Пункт ${rawPoint.number}`,
                 text: rawPoint.content,
+                embeddingText: rawPoint.embeddingContent,
                 type: "POINT",
                 textLength: rawPoint.content.length,
                 startOffset: rawPoint.start,
@@ -214,22 +221,13 @@ export class ChunkingService {
 
             articleChunk.subchunks?.push(articlePart);
             articleParts.push(articlePart);
-          } else if (rawArticlePart.title === ")") {
-            const point: PointChunk = {
-              articleNumber,
-              pointOrderIndex: articlePartOrderIndex,
-              pointNumber: rawArticlePart.number,
-              path: `${articlePath} > Пункт ${rawArticlePart.number}`,
-              text: rawArticlePart.content,
-              type: "POINT",
-              textLength: rawArticlePart.content.length,
-              startOffset: rawArticlePart.start,
-              endOffset: rawArticlePart.end,
-            };
-
-            articleChunk.points?.push(point);
+            }
+            else {
+              articleChunk.subchunks?.push(articlePart);
+              articleParts.push(articlePart);
+            }
           }
-        });
+        );
       }
       else {
         const pointHeaders = this.collectHeaders(rawArticle.content, pointRegEx);
@@ -242,6 +240,7 @@ export class ChunkingService {
             pointNumber: rawPoint.number,
             path: `${articlePath} > Пункт ${rawPoint.number}`,
             text: rawPoint.content,
+            embeddingText: rawPoint.embeddingContent,
             type: "POINT",
             textLength: rawPoint.content.length,
             startOffset: rawPoint.start,
@@ -277,13 +276,14 @@ export class ChunkingService {
     text: string,
     headers: Header[],
     regExp: RegExp
-  ): Array<{ number: string; content: string; start: number; end: number; title?: string }> {
+  ): Array<{ number: string; content: string; start: number; end: number; title?: string, embeddingContent: string }> {
     const result: Array<{
       number: string;
       content: string;
       start: number;
       end: number;
       title?: string;
+      embeddingContent: string;
     }> = [];
 
     for (let i = 0; i < headers.length; i++) {
@@ -295,10 +295,12 @@ export class ChunkingService {
         .replace(regExp, "")
         .replace(/^[.\s]+/, "")
         .trimEnd();
+      const embeddingText = text.slice(start, end).replace(/^[.\s]+/, "").trimEnd();
 
       result.push({
         number: headers[i].number,
         content,
+        embeddingContent: embeddingText,
         start,
         end,
         title: headers[i].title,

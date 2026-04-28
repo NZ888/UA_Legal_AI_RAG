@@ -13,20 +13,15 @@ export class RagController {
     const document = await this.ingestion.ingestLawByRegNumber(regNumber);
     if(document) {
       const text = document.document.normalizedText;
-      const chunks: ChunkResult = this.chunking.chunk(text);
-      // chunks.articleParts.forEach((chunk)=>{
-      //   if(chunk.points){
-      //     console.log(chunk.points)
-      //   }
-      // })
-      chunks.articles.forEach((article) => {
-        console.log("ARTICLE:", article.articleNumber);
-        console.log("article level points:", article.points);
-
-        article.subchunks?.forEach((part) => {
-          console.log("part:", part.articlePartNumber, "nested points:", part.points);
-        });
-      });
+      const title = document.document.title
+      const chunks: ChunkResult = this.chunking.chunk(text, title);
+      const articles = chunks.articles
+      articles.forEach((article) => {
+        if(article.articleNumber === "1"){
+          console.log(article);
+        }
+      })
+      console.log(title)
     }
   }
 }
