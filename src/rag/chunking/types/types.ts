@@ -34,7 +34,7 @@ export interface ArticleChunk {
   text: string;
   embeddingText: string;
   path?: string;
-  subchunks?: ArticlePartChunk[];
+  subchunks?: (ArticlePartChunk | ArticleParagraphChunk)[];
   points?: PointChunk[];
   type: ChunkType;
   contentHash: string;
@@ -71,11 +71,24 @@ export interface PointChunk {
 
 }
 
+export interface ArticleParagraphChunk {
+  articleNumber: string;
+  paragraphOrderIndex: number;
+  path?: string;
+  text: string;
+  textLength: number
+  embeddingText: string;
+  type: ChunkType;
+  // startOffset: number;
+  // endOffset: number;
+}
+
 export interface ChunkResult {
   chapters?: ChapterChunk[];
   sections?: SectionChunk[];
   articles: ArticleChunk[];
   articleParts: ArticlePartChunk[];
+  articleParagraphs?: ArticleParagraphChunk[]
 }
 
 export interface PreparedChunk {

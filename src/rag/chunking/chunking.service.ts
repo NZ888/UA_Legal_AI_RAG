@@ -9,11 +9,11 @@ import crypto from "crypto";
 import romans from "romans";
 import {
   ArticleChunk,
+  ArticleParagraphChunk,
   ArticlePartChunk,
   ChapterChunk,
   ChunkResult,
   Header,
-  PointChunk,
   SectionChunk,
 } from "./types/types";
 
@@ -23,6 +23,7 @@ import {
   chapterRegEx,
   pointRegEx,
   sectionRegEx,
+  articleParagraphRegEx
 } from "./regEx/regExConstants";
 
 @Injectable()
@@ -185,6 +186,9 @@ export class ChunkingService {
         articlePartHeaders,
         articlePartRegEx
       );
+
+      const pointHeaders = this.collectHeaders(rawArticle.content, pointRegEx);
+
       if (articlePartHeaders.length > 0) {
         rawArticleParts.forEach((rawArticlePart, articlePartOrderIndex) => {
             const articlePart: ArticlePartChunk = {
@@ -230,7 +234,6 @@ export class ChunkingService {
         );
       }
       else {
-        const pointHeaders = this.collectHeaders(rawArticle.content, pointRegEx);
         const rawPoints = this.splitByHeaders(rawArticle.content, pointHeaders, pointRegEx);
 
         rawPoints.forEach((rawPoint, i) => {
@@ -247,6 +250,10 @@ export class ChunkingService {
             endOffset: rawPoint.end,
           });
         });
+      }
+
+      if(articleChunk.textLength > 500 && articlePartHeaders.length === 0 && pointHeaders.length === 0){
+        this.chunkParagraphsInArticle(articleChunk)
       }
 
       articles.push(articleChunk);
@@ -272,11 +279,7 @@ export class ChunkingService {
     return headers;
   }
 
-  private splitByHeaders(
-    text: string,
-    headers: Header[],
-    regExp: RegExp
-  ): Array<{ number: string; content: string; start: number; end: number; title?: string, embeddingContent: string }> {
+  private splitByHeaders(text: string, headers: Header[], regExp: RegExp): Array<{ number: string; content: string; start: number; end: number; title?: string, embeddingContent: string }> {
     const result: Array<{
       number: string;
       content: string;
@@ -308,5 +311,36 @@ export class ChunkingService {
     }
 
     return result;
+  }
+
+  private chunkParagraphsInArticle(articleChunk: ArticleChunk){
+
+    const ParagraphChunks: ArticleParagraphChunk[] = [];
+
+
+    const paragraphs = articleChunk.embeddingText
+      .replace(/\n{3,}/g, '\n\n')
+      .split(articleParagraphRegEx)
+      .map(p => p.trim())
+      .filter(Boolean);
+      paragraphs.shift()
+    console.log(paragraphs)
+    if(paragraphs.length > 0){
+      paragraphs.forEach((paragraph, i) => {
+        const articleParagraphChunk: ArticleParagraphChunk = {
+          articleNumber: articleChunk.articleNumber,
+          paragraphOrderIndex: i,
+          path: `${articleChunk.path} Абзац ${i + 1}`,
+          text: paragraph,
+          textLength: paragraph.length,
+          embeddingText: paragraph,
+          type: "ARTICLE_PARAGRAPH"
+        }
+        ParagraphChunks.push(articleParagraphChunk);
+      })
+    }
+    for(let i=0; i <= 50 ; i++)  {
+      console.log(ParagraphChunks[i])
+    }
   }
 }
