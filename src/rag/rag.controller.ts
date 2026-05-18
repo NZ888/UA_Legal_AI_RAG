@@ -15,13 +15,17 @@ export class RagController {
       const text = document.document.normalizedText;
       const title = document.document.title
       const chunks: ChunkResult = this.chunking.chunk(text, title);
+
       const articles = chunks.articles
-      articles.forEach((article) => {
-        if(article.articleNumber === "1"){
-          console.log(article);
+      const paragraphs = chunks.articleParagraphs
+
+      if ( paragraphs !== undefined && paragraphs?.length > 1) {console.log(1)}
+      paragraphs?.forEach((paragraph) => {
+        if(paragraph.textLength > 500){
+          console.log(paragraph.articleNumber)
+          console.log(paragraph.sentencesChunks);
         }
       })
-      console.log(title)
     }
   }
 }

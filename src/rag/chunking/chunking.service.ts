@@ -10,7 +10,7 @@ import romans from "romans";
 import {
   ArticleChunk,
   ArticleParagraphChunk,
-  ArticlePartChunk,
+  ArticlePartChunk, ArticleSentenceChunk,
   ChapterChunk,
   ChunkResult,
   Header,
@@ -23,7 +23,8 @@ import {
   chapterRegEx,
   pointRegEx,
   sectionRegEx,
-  articleParagraphRegEx
+  articleParagraphRegEx,
+  sentenceRegEx,
 } from "./regEx/regExConstants";
 
 @Injectable()
@@ -31,7 +32,6 @@ export class ChunkingService {
   private title: string;
   chunk(text: string, documentTitle: string): ChunkResult {
     this.title = documentTitle;
-    console.log(this.title)
     // D - Document(Документ); S - Section(Розділ); C - Chapter(Глава); A - Article(Стаття); AP - Article Part(Частина статті / пункт)
     //if document hierarchy: D > S > C > A > AP
     const sectionHeaders: Header[] = this.collectHeaders(text, sectionRegEx);
@@ -55,7 +55,7 @@ export class ChunkingService {
     const chapters: ChapterChunk[] = [];
     const articles: ArticleChunk[] = [];
     const articleParts: ArticlePartChunk[] = [];
-
+    const articleParagraphs: ArticleParagraphChunk[] = [];
     rawSections.forEach((rawSection, sectionOrderIndex) => {
       const sectionInRomanNumerals = rawSection.number;
       const sectionNumber = romans.deromanize(sectionInRomanNumerals);
@@ -94,6 +94,9 @@ export class ChunkingService {
       sections.push(sectionChunk);
       articles.push(...nestedResult.articles);
       articleParts.push(...nestedResult.articleParts);
+      if(nestedResult.articleParagraphs !== undefined && nestedResult.articleParagraphs.length > 0) {
+        articleParagraphs.push(...nestedResult.articleParagraphs);
+      }
     });
 
     return {
@@ -101,18 +104,18 @@ export class ChunkingService {
       articles,
       articleParts,
       chapters,
+      articleParagraphs
     };
   }
 
-  private chunkDocumentWithChapters(
-    text: string,
-    chapterHeaders: Header[],
-    parentPath: string = ""
-  ): ChunkResult {
+  private chunkDocumentWithChapters(text: string, chapterHeaders: Header[], parentPath: string = ""): ChunkResult {
+
     const rawChapter = this.splitByHeaders(text, chapterHeaders, chapterRegEx);
     const chapters: ChapterChunk[] = [];
     const articles: ArticleChunk[] = [];
     const articleParts: ArticlePartChunk[] = [];
+    const articleParagraphs: ArticleParagraphChunk[] = [];
+
     let chapterOrderIndex = 0
     rawChapter.forEach((rawChapter) => {
       const chapterNumber = rawChapter.number;
@@ -142,12 +145,16 @@ export class ChunkingService {
 
       articles.push(...nestedResult.articles);
       articleParts.push(...nestedResult.articleParts);
+      if(nestedResult.articleParagraphs !== undefined && nestedResult.articleParagraphs.length > 0) {
+        articleParagraphs.push(...nestedResult.articleParagraphs);
+      }
     });
 
     return {
       chapters,
       articles,
       articleParts,
+      articleParagraphs
     };
   }
 
@@ -157,6 +164,7 @@ export class ChunkingService {
 
     const articles: ArticleChunk[] = [];
     const articleParts: ArticlePartChunk[] = [];
+    const articleParagraphs : ArticleParagraphChunk[] = []
 
     rawArticles.forEach((rawArticle, articleOrderIndex) => {
       const articleNumber = rawArticle.number;
@@ -253,7 +261,10 @@ export class ChunkingService {
       }
 
       if(articleChunk.textLength > 500 && articlePartHeaders.length === 0 && pointHeaders.length === 0){
-        this.chunkParagraphsInArticle(articleChunk)
+        const paragraphs = this.chunkParagraphsInArticle(articleChunk)
+        paragraphs?.forEach((paragraph) => {
+          articleParagraphs.push(paragraph)
+        })
       }
 
       articles.push(articleChunk);
@@ -262,6 +273,7 @@ export class ChunkingService {
     return {
       articles,
       articleParts,
+      articleParagraphs,
     };
   }
 
@@ -324,7 +336,6 @@ export class ChunkingService {
       .map(p => p.trim())
       .filter(Boolean);
       paragraphs.shift()
-    console.log(paragraphs)
     if(paragraphs.length > 0){
       paragraphs.forEach((paragraph, i) => {
         const articleParagraphChunk: ArticleParagraphChunk = {
@@ -334,13 +345,42 @@ export class ChunkingService {
           text: paragraph,
           textLength: paragraph.length,
           embeddingText: paragraph,
-          type: "ARTICLE_PARAGRAPH"
+          type: "ARTICLE_PARAGRAPH",
+          sentencesChunks: []
+        }
+        if(articleParagraphChunk.textLength > 500){
+          const sentencesChunks: ArticleSentenceChunk[] | undefined = this.chunkSentencesInParagraphs(articleParagraphChunk, 500)
+          if(sentencesChunks !== undefined){
+            articleParagraphChunk.sentencesChunks = sentencesChunks
+          }
         }
         ParagraphChunks.push(articleParagraphChunk);
       })
+      return ParagraphChunks
     }
-    for(let i=0; i <= 50 ; i++)  {
-      console.log(ParagraphChunks[i])
-    }
+  }
+
+  private chunkSentencesInParagraphs(paragraphChunk: ArticleParagraphChunk, maxLength = 500){
+      const sentenceChunks: ArticleSentenceChunk[] = []
+      const sentences = paragraphChunk.embeddingText
+        .replace(/\s+/g, ' ')
+        .split(sentenceRegEx)
+        .map(s => s.trim())
+        .filter(Boolean);
+      if(sentences.length > 0){
+        sentences.forEach((sentence, i) => {
+          const sentenceChunk: ArticleSentenceChunk = {
+            articleNumber: paragraphChunk.articleNumber,
+            sentenceOrderIndex: i,
+            path: `${paragraphChunk.path} Речення ${i + 1}`,
+            text: sentence,
+            textLength: sentence.length,
+            embeddingText: sentence,
+            type: "ARTICLE_SENTENCE"
+          }
+          sentenceChunks.push(sentenceChunk);
+        })
+        return sentenceChunks
+      }
   }
 }

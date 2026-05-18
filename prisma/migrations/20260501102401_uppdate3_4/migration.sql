@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "ChunkType" ADD VALUE 'ARTICLE_PARAGRAPH';

@@ -79,6 +79,17 @@ export interface ArticleParagraphChunk {
   textLength: number
   embeddingText: string;
   type: ChunkType;
+  sentencesChunks?: ArticleSentenceChunk[]
+}
+
+export interface ArticleSentenceChunk{
+  articleNumber: string;
+  sentenceOrderIndex: number;
+  path?: string;
+  text: string;
+  textLength: number
+  embeddingText: string;
+  type: ChunkType;
   // startOffset: number;
   // endOffset: number;
 }
