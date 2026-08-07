@@ -247,12 +247,15 @@ model Chunk {
   versionId BigInt?
   version   DocumentVersion? @relation(fields: [versionId], references: [id], onDelete: Cascade)
 
-  content         String
-  contentHash     String
-  articleNumber   String?
-  paragraphNumber String?
-  pointNumber     String?
-  embedding       Unsupported("vector(1536)")
+  content           String
+  contentHash       String
+  publicContent     String
+  contentLength     Int
+  articleNumber     String?
+  paragraphNumber   String?
+  pointNumber       String?
+  articlePartNumber String?
+  embedding         Unsupported("vector(1536)")?
 
   orderIndex Int
   type       ChunkType
@@ -262,7 +265,7 @@ model Chunk {
   children      Chunk[] @relation("ChunkHierarchy")
   path          String?
 
-  tokensCount     Int
+  tokensCount     Int?
   chunkingVersion String
   createdAt       DateTime @default(now())
 

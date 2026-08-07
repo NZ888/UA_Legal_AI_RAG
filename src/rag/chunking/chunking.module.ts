@@ -5,7 +5,7 @@ import { ChunksPersistenceService } from './services/chunks-persistence.service'
 
 @Module({
   imports: [PrismaModule],
-  exports:[ChunkingService],
+  exports:[ChunkingService, ChunksPersistenceService],
   providers: [ChunkingService, ChunksPersistenceService]
 })
 

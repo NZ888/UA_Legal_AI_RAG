@@ -264,6 +264,7 @@ export class ChunkingService {
         const paragraphs = this.chunkParagraphsInArticle(articleChunk)
         paragraphs?.forEach((paragraph) => {
           articleParagraphs.push(paragraph)
+          articleChunk.subchunks?.push(paragraph);
         })
       }
 
