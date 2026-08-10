@@ -40,6 +40,9 @@ export interface ArticleChunk {
   contentHash: string;
   textLength: number;
   orderIndex: number;
+
+  embedding?: number[];
+  tokensCount?: number
 }
 
 export interface ArticlePartChunk {
@@ -55,6 +58,8 @@ export interface ArticlePartChunk {
   points?: PointChunk[];
   embeddingText: string;
 
+  embedding?: number[];
+  tokensCount?: number
 }
 
 export interface PointChunk {
@@ -69,6 +74,8 @@ export interface PointChunk {
   endOffset: number;
   embeddingText: string;
 
+  embedding?: number[];
+  tokensCount?: number
 }
 
 export interface ArticleParagraphChunk {
@@ -80,6 +87,8 @@ export interface ArticleParagraphChunk {
   embeddingText: string;
   type: ChunkType;
   sentencesChunks?: ArticleSentenceChunk[]
+  embedding?: number[];
+  tokensCount?: number
 }
 
 export interface ArticleSentenceChunk{
@@ -125,4 +134,15 @@ export interface PreparedChunk {
 
   shouldEmbed: boolean;
   chunkerVersion: string
+}
+
+export interface EmbeddingServerResponse {
+  embedding: number[];
+  time: number;
+  tokensCount: number;
+}
+export interface CreateEmbeddingsResult {
+  embedding: number[];
+  time: number;
+  tokensCount: number;
 }

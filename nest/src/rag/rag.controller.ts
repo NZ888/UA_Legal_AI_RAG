@@ -4,6 +4,7 @@ import { IngestionService } from "./ingestion/ingestion.service";
 import { ChunkingService } from "./chunking/chunking.service";
 import { ChunkResult } from "./chunking/types/types";
 import { ChunksPersistenceService } from './chunking/services/chunks-persistence.service';
+import { ChunksEmbeddingService } from "./chunking/services/chunks-embedding.service";
 
 @Controller('rag')
 export class RagController {
@@ -11,7 +12,8 @@ export class RagController {
     private readonly ragService: RagService,
     private ingestion: IngestionService,
     private chunking: ChunkingService,
-    private chunkPersister: ChunksPersistenceService
+    private chunkPersister: ChunksPersistenceService,
+    private chunkEmbedder: ChunksEmbeddingService
   ) {}
 
   @Post("upload")
@@ -23,8 +25,9 @@ export class RagController {
       const documentId = document.document.id
       const versionId = document.version.id
       const chunks: ChunkResult = this.chunking.chunk(text, title);
-      const persistedChunks = await this.chunkPersister.persistChunks(chunks, documentId, versionId);
-      console.log(persistedChunks)
+      const embedChunks: ChunkResult = await this.chunkEmbedder.embedChunks(chunks);
+      // const persistedChunks = await this.chunkPersister.persistChunks(chunks, documentId, versionId);
+      // console.log(persistedChunks)
     }
   }
 }

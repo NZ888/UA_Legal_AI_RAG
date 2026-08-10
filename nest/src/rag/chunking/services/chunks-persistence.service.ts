@@ -38,8 +38,19 @@ export class ChunksPersistenceService {
             contentLength: article.textLength,
 
             parentChunkId: null,
+
+            tokensCount: article.tokensCount,
           },
         });
+        if(article.embedding){
+          const embedding = `[${article.embedding.join(",")}]`;
+
+          await tx.$executeRaw`
+              UPDATE "Chunk"
+              SET embedding = ${embedding}::vector
+              WHERE id = ${savedArticle.id}
+            `;
+        }
 
         /**
          * ARTICLE children:
@@ -73,6 +84,17 @@ export class ChunksPersistenceService {
                 parentChunkId: savedArticle.id,
               },
             });
+            if(subchunk.embedding){
+              const embedding = `[${subchunk.embedding.join(",")}]`;
+
+              await tx.$executeRaw`
+              UPDATE "Chunk"
+              SET embedding = ${embedding}::vector
+              WHERE id = ${savedArticlePart.id}
+            `;
+            }
+
+
 
             /**
              * POINT children inside ARTICLE_PART
