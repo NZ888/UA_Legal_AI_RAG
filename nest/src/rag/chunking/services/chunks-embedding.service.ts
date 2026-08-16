@@ -1,5 +1,4 @@
-import { Injectable } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import {Injectable} from "@nestjs/common";
 import {
     ArticleChunk,
     ArticleParagraphChunk,
@@ -7,9 +6,10 @@ import {
     ChunkResult,
     EmbeddingServerResponse
 } from "../types/types";
+
 @Injectable()
 export class ChunksEmbeddingService {
-    private readonly batchSize: number = 16
+    private readonly batchSize: number = 32
     constructor(){
     }
 
@@ -63,10 +63,10 @@ export class ChunksEmbeddingService {
         return targets;
     }
 
-    private async createEmbeddings(texts: string[]): Promise<EmbeddingServerResponse[]> {
+     async createEmbeddings(texts: string[]): Promise<EmbeddingServerResponse[]> {
 
 
-        const data = await fetch("http://127.0.0.1:8000/embed", {
+        const data = await fetch("http://192.168.1.19:8000/embed", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -89,8 +89,7 @@ export class ChunksEmbeddingService {
             );
         }
 
-        const embeddingInfo = await data.json() as EmbeddingServerResponse[];
-        return embeddingInfo
+        return await data.json() as EmbeddingServerResponse[]
     }
 }
 

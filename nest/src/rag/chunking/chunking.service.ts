@@ -13,8 +13,6 @@ import {
   ArticlePartChunk, ArticleSentenceChunk,
   ChapterChunk,
   ChunkResult,
-  CreateEmbeddingsResult,
-  EmbeddingServerResponse,
   Header,
   SectionChunk,
 } from "./types/types";
@@ -385,39 +383,5 @@ export class ChunkingService {
         })
         return sentenceChunks
       }
-  }
-
-  private async createEmbeddings(content: string) {
-  const data = await fetch("http://127.0.0.1:8000/embed", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      text: content,
-    }),
-  });
-
-  if (!data.ok) {
-    const error = await data.text();
-
-    console.error("Embedding server error:", {
-      status: data.status,
-      body: error,
-    });
-
-    throw new Error(
-      `Embedding server returned ${data.status}: ${error}`
-    );
-  }
-
-  const embeddingInfo =
-    await data.json() as EmbeddingServerResponse;
-
-  return {
-    embedding: embeddingInfo.embedding,
-    tokensCount: embeddingInfo.tokensCount,
-    time: embeddingInfo.time,
-  };
   }
 }

@@ -40,6 +40,7 @@ export class ChunksPersistenceService {
             parentChunkId: null,
 
             tokensCount: article.tokensCount,
+
           },
         });
         if(article.embedding){
@@ -82,6 +83,7 @@ export class ChunksPersistenceService {
                 // endOffset: subchunk.endOffset,
 
                 parentChunkId: savedArticle.id,
+                tokensCount: subchunk.tokensCount,
               },
             });
             if(subchunk.embedding){
